@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Espeto Visionário - PDV Profissional</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #ff5722;
+            --dark: #121212;
+            --card-bg: #1e1e1e;
+            --light: #f5f5f5;
+            --success: #00c853;
+            --danger: #ff5252;
+            --border: #333;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--dark);
+            margin: 0; color: var(--light);
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        header {
+            background: #1a1a1a; padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 { margin: 0; font-size: 1.1rem; color: var(--primary); text-transform: uppercase; }
+        
+        #btnAtivarSom {
+            background: transparent; color: #888; border: 1px solid #444;
+            padding: 6px 15px; border-radius: 20px; cursor: pointer; font-size: 0.75rem;
+        }
+        #btnAtivarSom.active { color: var(--success); border-color: var(--success); }
+
+        .tabs-nav { display: flex; background-color: #1a1a1a; border-bottom: 1px solid var(--border); }
+        .tab-btn {
+            flex: 1; background: none; border: none; color: #666;
+            padding: 14px 0; cursor: pointer; font-family: 'Poppins';
+            font-size: 0.8rem; font-weight: 600; border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+
+        .main-content { flex: 1; position: relative; overflow: hidden; }
+        .tab-pane { display: none; height: 100%; box-sizing: border-box; }
+        .tab-pane.active { display: block; }
+
+        .vendas-layout { display: grid; grid-template-columns: 1fr 350px; height: 100%; }
+
+        .panel-produtos { display: flex; flex-direction: column; background: #121212; border-right: 1px solid var(--border); }
+        .area-botoes-scroll { flex: 1; overflow-y: auto; padding: 15px; }
+        
+        .grid-produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+        
+        .btn-produto {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+            color: #eee; padding: 15px 5px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; transition: 0.2s;
+            min-height: 100px;
+        }
+        .btn-produto:active { transform: scale(0.95); background: #252525; }
+        .btn-produto i { font-size: 1.4rem; margin-bottom: 8px; color: var(--primary); }
+        .btn-produto .nome { font-size: 0.75rem; font-weight: 600; text-align: center; margin-bottom: 3px; }
+        .btn-produto .preco { font-size: 0.85rem; font-weight: 700; color: var(--success); }
+
+        .resumo-footer {
+            background: #1a1a1a; border-top: 1px solid var(--border);
+            padding: 15px 25px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .valor { font-size: 1.6rem; color: var(--success); font-weight: 700; }
+
+        .panel-historico { background-color: #1a1a1a; display: flex; flex-direction: column; padding: 15px; }
+        .lista-scroll { flex: 1; overflow-y: auto; }
+        
+        /* CARD DE PEDIDO COM BOTÃO X */
+        .pedido-card {
+            background: #252525; padding: 12px; margin-bottom: 8px; border-radius: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 3px solid var(--primary);
+        }
+        .btn-delete {
+            color: var(--danger); background: none; border: none; 
+            font-size: 1.2rem; cursor: pointer; padding: 5px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .cadastro-container { max-width: 400px; margin: 40px auto; padding: 20px; background: var(--card-bg); border-radius: 15px; }
+        .form-control { width: 100%; padding: 12px; background: #252525; border: 1px solid #444; border-radius: 8px; color: white; margin-bottom: 15px; font-family: 'Poppins'; }
+        .btn-acao { width: 100%; padding: 15px; border-radius: 8px; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; }
+
+        @media (max-width: 900px) {
+            .vendas-layout { grid-template-columns: 1fr; }
+            .panel-historico { position: fixed; bottom: 0; left: 0; right: 0; height: 50vh; transform: translateY(100%); transition: 0.3s; z-index: 100; border-radius: 20px 20px 0 0; }
+            .panel-historico.open { transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1><i class="fas fa-fire"></i> Espeto Visionário</h1>
+    <button id="btnAtivarSom" onclick="ativarSom()"><i class="fas fa-volume-mute"></i> ATIVAR SOM</button>
+</header>
+
+<nav class="tabs-nav">
+    <button class="tab-btn active" onclick="openTab('vendas', this)">Vendas</button>
+    <button class="tab-btn" onclick="openTab('cadastro', this)">Adicionar</button>
+    <button class="tab-btn" onclick="openTab('relatorios', this)">Relatórios</button>
+</nav>
+
+<main class="main-content">
+    <div id="vendas" class="tab-pane active">
+        <div class="vendas-layout">
+            <div class="panel-produtos">
+                <div class="area-botoes-scroll">
+                    <div class="grid-produtos" id="gridProdutos">
+                        </div>
+                </div>
+                <div class="resumo-footer">
+                    <div><small>TOTAL</small><div class="valor" id="txtTotal">R$ 0,00</div></div>
+                    <div onclick="document.getElementById('panelHistorico').classList.toggle('open')" style="cursor:pointer; text-align: right;">
+                        <small>ITENS <i class="fas fa-history"></i></small><div style="font-size:1.4rem; font-weight:700" id="txtQtd">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-historico" id="panelHistorico">
+                <h2 style="font-size: 0.9rem; color: #666; display: flex; justify-content: space-between;">
+                    Histórico Recente 
+                    <span onclick="document.getElementById('panelHistorico').classList.remove('open')" style="color:var(--primary)">Fechar</span>
+                </h2>
+                <div class="lista-scroll" id="listaVendas"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cadastro" class="tab-pane">
+        <div class="cadastro-container">
+            <h2>Novo Espeto</h2>
+            <input type="text" id="novoNome" class="form-control" placeholder="Nome do Espeto">
+            <input type="number" id="novoPreco" class="form-control" value="8.00">
+            <button class="btn-acao" onclick="adicionarNovo()">CRIAR PRODUTO</button>
+        </div>
+    </div>
+
+    <div id="relatorios" class="tab-pane">
+        <div style="padding: 20px; height: 90%;">
+            <h2 style="font-size: 1rem; margin-bottom: 10px;">Desempenho Geral</h2>
+            <canvas id="graficoVendas"></canvas>
+        </div>
+    </div>
+</main>
+
+<audio id="somClick" src="https://assets.mixkit.co/active_storage/sfx/2578/2578-preview.mp3"></audio>
+
+<script>
+    // LISTA MESTRE DE TODOS OS PRODUTOS (Para o gráfico sempre mostrar todos)
+    let todosOsProdutos = [
+        {nome: "Carne", preco: 8}, {nome: "Carne Bacon", preco: 8}, 
+        {nome: "Frango", preco: 8}, {nome: "Frango Bacon", preco: 8}, 
+        {nome: "Coração", preco: 8}, {nome: "Coração Boi", preco: 8}, 
+        {nome: "Tripa", preco: 8}, {nome: "Moela", preco: 8}, 
+        {nome: "Camarão", preco: 8}, {nome: "Pão Alho", preco: 8}, 
+        {nome: "Queijo", preco: 8}, {nome: "Misto", preco: 8}, {nome: "Porco", preco: 8}
+    ];
+
+    let listaVendasArr = [];
+    let somLigado = false;
+    let chartInstance = null;
+
+    function ativarSom() {
+        somLigado = true;
+        document.getElementById('btnAtivarSom').classList.add('active');
+        document.getElementById('btnAtivarSom').innerHTML = '<i class="fas fa-volume-up"></i> SOM OK';
+        document.getElementById('somClick').play().catch(()=>{});
+    }
+
+    function renderizarBotoes() {
+        const grid = document.getElementById('gridProdutos');
+        grid.innerHTML = todosOsProdutos.map(p => `
+            <button class="btn-produto" onclick="vender('${p.nome}', ${p.preco})">
+                <i class="fas fa-fire"></i>
+                <span class="nome">${p.nome}</span><span class="preco">R$ ${p.preco.toFixed(2)}</span>
+            </button>
+        `).join('');
+    }
+
+    function openTab(id, btn) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if(id === 'relatorios') atualizarGrafico();
+    }
+
+    function vender(nome, preco) {
+        if(somLigado) { const s = document.getElementById('somClick'); s.currentTime = 0; s.play(); }
+        
+        const id = Date.now();
+        listaVendasArr.push({ id, nome, preco });
+        atualizarInterface();
+    }
+
+    function apagarVenda(id) {
+        const index = listaVendasArr.findIndex(v => v.id === id);
+        if (index > -1) {
+            listaVendasArr.splice(index, 1);
+            atualizarInterface();
+        }
+    }
+
+    function atualizarInterface() {
+        const total = listaVendasArr.reduce((sum, v) => sum + v.preco, 0);
+        document.getElementById('txtTotal').innerText = total.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+        document.getElementById('txtQtd').innerText = listaVendasArr.length;
+
+        const listaHtml = listaVendasArr.map(v => `
+            <div class="pedido-card">
+                <div><strong>${v.nome}</strong><br><small style="color:#666">R$ ${v.preco.toFixed(2)}</small></div>
+                <button class="btn-delete" onclick="apagarVenda(${v.id})"><i class="fas fa-times-circle"></i></button>
+            </div>
+        `).reverse().join('');
+        document.getElementById('listaVendas').innerHTML = listaHtml;
+    }
+
+    function adicionarNovo() {
+        const nome = document.getElementById('novoNome').value;
+        const preco = parseFloat(document.getElementById('novoPreco').value);
+        if(!nome || isNaN(preco)) return alert("Preencha nome e preço!");
+        
+        todosOsProdutos.push({nome, preco});
+        renderizarBotoes();
+        document.getElementById('novoNome').value = "";
+        alert("Produto adicionado!");
+        openTab('vendas', document.querySelectorAll('.tab-btn')[0]);
+    }
+
+    function atualizarGrafico() {
+        const ctx = document.getElementById('graficoVendas').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+
+        // Contabiliza vendas garantindo que todos os produtos apareçam
+        const contagem = {};
+        todosOsProdutos.forEach(p => contagem[p.nome] = 0);
+        listaVendasArr.forEach(v => contagem[v.nome]++);
+
+        const labels = Object.keys(contagem);
+        const valores = Object.values(contagem);
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: { 
+                labels: labels, 
+                datasets: [{ 
+                    label: 'Unidades Vendidas', 
+                    data: valores, 
+                    backgroundColor: '#ff5722',
+                    borderRadius: 4
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                indexAxis: 'y', // Melhor para ver todos os itens no celular
+                scales: { 
+                    y: { ticks: { color: '#fff', font: { family: 'Poppins', size: 10 } }, grid: { display: false } },
+                    x: { ticks: { color: '#888', stepSize: 1 }, grid: { color: '#333' } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // Inicialização
+    renderizarBotoes();
+</script>
+</body>
+</html>
